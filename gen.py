@@ -82,11 +82,11 @@ def chip_color(code):
     return {"C": CHIP_C, "R": CHIP_R, "CL": CHIP_CL}[code]
 
 
-def draw_chip(d, x, y, code):
+def draw_chip(d, x, y, code, h=15):
     f = font(FB, 10)
     label = "[%s]" % code
     w = d.textlength(label, font=f) + 8
-    d.rounded_rectangle([x, y, x + w, y + 15], radius=3, fill=chip_color(code))
+    d.rounded_rectangle([x, y, x + w, y + h], radius=3, fill=chip_color(code))
     d.text((x + 4, y + 2), label, font=f, fill=(255, 255, 255))
     return w
 
@@ -132,9 +132,9 @@ CARDS = [
     dict(num=9, code="R", head="VENEZUELA OWES $237.5 BILLION",
          deck="DEBT TALLY LAID OUT AS RESTRUCTURING TALKS LOOM",
          scene="cash"),
-    dict(num=10, code="C", head="SHANGHAI PARTY CHIEF CHEN JINING UNDER PROBE",
-         deck="CHINA INVESTIGATES ITS TOP OFFICIAL IN THE FINANCIAL HUB",
-         scene="tower"),
+    dict(num=10, code="C", head="BANGLADESH RAISES GARMENT WAGE 36%",
+         deck="MINIMUM MONTHLY PAY UP TO $139 AFTER PROTESTS",
+         scene="cash"),
     dict(num=11, code="C", head="SARKOZY AND WIFE TO FACE TRIAL",
          deck="EX-FRENCH PRESIDENT ACCUSED OVER WITNESS TAMPERING",
          scene="court"),
@@ -156,7 +156,7 @@ ALSO = [
     (20, "C", "US HOUSE PANEL CLEARS BITCOIN RESERVE BILL"),
     (21, "C", "US NEW HOME SALES JUMP 14.2% TO 701,000"),
     (22, "C", "UKRAINE HITS RUSSIAN WARSHIP DOCKED IN LIBYA"),
-    (23, "C", "S. KOREA SCRAMBLES JETS AFTER RUSSIAN INCURSION"),
+    (23, "C", "S. KOREA JETS SCRAMBLE AFTER RUSSIAN INCURSION"),
     (24, "R", "EU DRAFTS \u20ac50BN SOVEREIGN TECH FUND"),
     (25, "C", "US Q3 GDP REVISED UP TO 4.3%"),
     (26, "C", "10-YEAR TREASURY YIELD FALLS TO 4.80%"),
@@ -171,7 +171,7 @@ ALSO = [
     (35, "C", "BRAZIL WARNS AMAZON AT RISK WITHOUT CUTS"),
     (36, "C", "VANCE, RUBIO HOLD URGENT TALKS WITH QATAR PM"),
     (37, "C", "JAPAN'S NIKKEI DROPS SHARPLY ON TARIFF FEARS"),
-    (38, "C", "PENINSULA HALTS URANIUM OPS AFTER CYBER ATTACK"),
+    (38, "C", "PENINSULA HALTS URANIUM OPS IN CYBERATTACK"),
     (39, "C", "CORE LITHIUM SENDS FIRST FINNISS CARGO OUT"),
     (40, "C", "WEBBEDS ABSORBS A$57M SPANISH TAX PROVISION"),
     (41, "C", "EMyria LANDS PTSD TRIAL SITE, A$1.5M POTENTIAL"),
@@ -183,7 +183,7 @@ ALSO = [
     (47, "C", "DELL AUTHORISES $25BN SHARE BUYBACK"),
     (48, "C", "TRUMP, RUTTE WARN RUSSIA OVER UKRAINE WAR"),
     (49, "R", "BBC: RUSSIA HAS LOST NEARLY 500,000 IN WAR"),
-    (50, "C", "WORLD COURT RULES MYANMAR COMMITTED GENOCIDE"),
+    (50, "C", "WORLD COURT: MYANMAR COMMITTED GENOCIDE"),
 ]
 
 STATS = [
@@ -213,14 +213,14 @@ PINS = [
     (7, -75, 10, 6, -12, -70, 6),
     (8, 23, -2, 0, 0, 10, 4),
     (9, -66, 7, 8, 8, 10, 4),
-    (10, 121, 31, -10, 8, -62, 10),
+    (10, 90, 24, 0, 0, 12, -4),
     (11, 2, 49, 0, 0, 10, -12),
     (12, -74, 41, 10, -6, 10, -14),
     (13, 31, 37, -10, -8, -64, -14),
 ]
 PIN_LABELS = {1: "WASHINGTON", 2: "SEOUL", 3: "JIUQUAN", 4: "GAZA",
               5: "BOGOR", 6: "SOLOMONS", 7: "CARTAGENA", 8: "DR CONGO",
-              9: "VENEZUELA", 10: "SHANGHAI", 11: "PARIS", 12: "NEW YORK",
+              9: "VENEZUELA", 10: "DHAKA", 11: "PARIS", 12: "NEW YORK",
               13: "ANTALYA"}
 
 CONTINENTS = {
@@ -379,23 +379,31 @@ def main():
     y += 58
     d.line([MX, y - 4, W - MX, y - 4], fill=INK, width=2)
 
-    # ---- stat strip (25) ----
+    # ---- stat strip: its OWN bar (36), value above sub, never sharing y ----
+    stat_y = y
     cell = CW / 4
     for i, (val, sub) in enumerate(STATS):
         x0 = MX + i * cell
         f_val = fit_font(d, val, FB, 20, 12, cell - 12)
-        d.text((x0 + 4, y), val, font=f_val, fill=RED if i < 2 else BLUE)
+        d.text((x0 + 4, stat_y), val, font=f_val, fill=RED if i < 2 else BLUE)
         f_sub = fit_font(d, sub, FB, 9, 8, cell - 8)
-        d.text((x0 + 4, y + 15), sub, font=f_sub, fill=MUTED)
+        d.text((x0 + 4, stat_y + 23), sub, font=f_sub, fill=MUTED)
         if i:
-            d.line([x0, y + 2, x0, y + 23], fill=BORDER, width=1)
-    y += 25
-
-    # ---- timeline strip (21) ----
+            d.line([x0, stat_y + 2, x0, stat_y + 33], fill=BORDER, width=1)
+        vb = d.textbbox((x0 + 4, stat_y), val, font=f_val)
+        sb = d.textbbox((x0 + 4, stat_y + 23), sub, font=f_sub)
+        assert sb[1] >= vb[3] + 2, "STAT VALUE/SUB OVERLAP cell %d" % i
+        assert sb[2] <= x0 + cell - 4, "STAT SUB OVERFLOW cell %d" % i
+        assert sb[3] <= stat_y + 36, "STAT SUB BELOW BAR cell %d" % i
+    y = stat_y + 36
     y += 2
+
+    # ---- timeline strip: its OWN bar below the stat bar (18) ----
+    tl_y = y
+    assert tl_y >= stat_y + 36, "STRIPS SHARE Y: tl %d stat %d" % (tl_y, stat_y)
     f_tl_lab = font(FB, 10)
     lab = "TIMELINE UTC"
-    d.text((MX, y + 3), lab, font=f_tl_lab, fill=MUTED)
+    d.text((MX, tl_y + 3), lab, font=f_tl_lab, fill=MUTED)
     lab_w = tw(d, lab, f_tl_lab) + 12
     f_time = font(FB, 10)
     f_tl = font(FB, 10)
@@ -410,11 +418,14 @@ def main():
     assert gap >= 2, "TIMELINE DOES NOT FIT: gap %.1f" % gap
     x = MX + lab_w
     for t, s, wdt in items:
-        d.text((x, y + 3), t, font=f_time, fill=RED)
-        d.text((x + tw(d, t, f_time) + 4, y + 3), s, font=f_tl, fill=INK)
+        d.text((x, tl_y + 3), t, font=f_time, fill=RED)
+        d.text((x + tw(d, t, f_time) + 4, tl_y + 3), s, font=f_tl, fill=INK)
+        tb = d.textbbox((x, tl_y + 3), t, font=f_time)
+        sb = d.textbbox((x + tw(d, t, f_time) + 4, tl_y + 3), s, font=f_tl)
+        assert tb[1] >= tl_y and sb[3] <= tl_y + 18, "TIMELINE OUT OF BAR"
         x += wdt + gap
     assert x - gap <= W - MX + 1, "TIMELINE OVERFLOW: right %.1f" % (x - gap)
-    y += 21
+    y = tl_y + 18
     d.line([MX, y, W - MX, y], fill=BORDER, width=1)
     y += 3
 
@@ -546,7 +557,10 @@ def main():
                stroke_width=2, stroke_fill=(255, 255, 255))
     y += map_h + 4
 
-    # ---- ALSO (header 20 + 13 rows x 15) ----
+    # ---- ALSO (header 20 + 13 rows x 14) ----
+    # BUG FIX: avail was x0 + col_w - (tx - x0), i.e. inflated by x0, so
+    # col 2/3 text was fitted against a width ~350/685px too wide and ran
+    # off the canvas. True avail is the column's right edge minus tx.
     f_also_h = font(FB, 12)
     d.text((MX, y), "ALSO IN THE NEWS \u2014 37 MORE STORIES", font=f_also_h,
            fill=INK)
@@ -555,7 +569,7 @@ def main():
     y += 20
     col_w = (CW - 2 * 12) / 3
     rows = 13
-    row_h = 15
+    row_h = 14
     f_num = font(FB, 11)
     for idx, (num, code, text) in enumerate(ALSO):
         col = idx // rows
@@ -563,12 +577,22 @@ def main():
         x0 = MX + col * (col_w + 12)
         yy = y + r * row_h
         d.text((x0, yy), str(num), font=f_num, fill=RED)
-        nx = x0 + 20
-        cw_chip = draw_chip(d, nx, yy, code)
-        tx = nx + cw_chip + 5
-        avail_w = x0 + col_w - (tx - x0)
-        f_t = fit_font(d, text, FB, 12, 9, avail_w)
+        nx = x0 + 18
+        cw_chip = draw_chip(d, nx, yy, code, h=13)
+        tx = nx + cw_chip + 4
+        avail_w = x0 + col_w - tx
+        # -2px margin: textbbox right can exceed advance width by ~1.3px
+        # (last-glyph overhang, e.g. "Y"), so fit 2px inside the column.
+        f_t = fit_font(d, text, FB, 12, 9, avail_w - 2)
         d.text((tx, yy + 1), text, font=f_t, fill=INK)
+        tb = d.textbbox((tx, yy + 1), text, font=f_t)
+        assert tb[2] <= x0 + col_w, "ALSO #%d OVERFLOWS COLUMN: right %.1f" % (
+            num, tb[2])
+        assert tb[2] <= W - MX, "ALSO #%d OFF CANVAS: right %.1f" % (num, tb[2])
+        # Row r+1 ink starts at yy+row_h+3 at the earliest (its text is drawn
+        # at yy+row_h+1 with a +2 bbox-top offset), so bottom <= yy+16 keeps
+        # a real ink gap; the old yy+13 bound was stricter than the geometry.
+        assert tb[3] <= yy + row_h + 2, "ALSO #%d ROW OVERLAP" % num
     y += rows * row_h + 4
 
     # ---- DATE CHECK (32) ----
